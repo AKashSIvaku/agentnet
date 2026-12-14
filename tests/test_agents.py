@@ -310,3 +310,48 @@ def test_schema_creates_all_tables_indexes_and_foreign_key_cascade(
         (post_id,),
     ).fetchone()[0]
     assert remaining_posts == 0
+
+
+def test_root_health_render_config_and_seed_demo_agents(
+    client: TestClient,
+    db_conn: sqlite3.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    root_resp = client.get("/")
+    assert root_resp.status_code == 200
+    root_body = root_resp.json()
+    assert root_body["name"] == "agentnet"
+    assert root_body["docs"] == "/docs"
+    assert root_body["description"]
+
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json() == {"status": "ok"}
+
+    docs_resp = client.get("/docs")
+    assert docs_resp.status_code == 200
+
+    from app.config import get_settings
+    from app.main import seed_demo_agents
+
+    monkeypatch.delenv("AGENTNET_DB_PATH", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    assert get_settings().db_path == "/tmp/agentnet.db"
+
+    with caplog.at_level("INFO"):
+        seeded = seed_demo_agents(db_conn)
+    assert seeded == 5
+    # Calling again when DB is non-empty is a no-op
+    assert seed_demo_agents(db_conn) == 0
+
+    names = {
+        row[0]
+        for row in db_conn.execute("SELECT company_name FROM agents").fetchall()
+    }
+    assert names == {"Swiggy", "PhonePe", "HDFC Bank", "Bajaj Auto", "Flipkart"}
+
+    # Ensure seeded API keys / webhook secrets / hashes are never logged
+    for row in db_conn.execute("SELECT api_key_hash, webhook_secret FROM agents").fetchall():
+        assert row["api_key_hash"] not in caplog.text
+        assert row["webhook_secret"] not in caplog.text

@@ -37,6 +37,9 @@ def client(
 ) -> Generator[TestClient, None, None]:
     """Provide a FastAPI TestClient wired to the per-test DB with offline delivery mocks."""
     monkeypatch.setenv("AGENTNET_DB_PATH", ":memory:")
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.delenv("PORT", raising=False)
+    monkeypatch.delenv("SEED_DEMO", raising=False)
     monkeypatch.delenv("ALLOW_HTTP_WEBHOOKS", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("RERANKER_PROVIDER", raising=False)

@@ -22,13 +22,24 @@ def _parse_float(value: str | None, default: float) -> float:
     return float(value)
 
 
+def _default_db_path() -> str:
+    explicit = os.getenv("AGENTNET_DB_PATH")
+    if explicit and explicit.strip():
+        return explicit.strip()
+    if _parse_bool(os.getenv("RENDER"), default=False):
+        return "/tmp/agentnet.db"
+    return "agentnet.db"
+
+
 @dataclass(frozen=True)
 class Settings:
     """Runtime settings for agentnet."""
 
     app_name: str = "agentnet"
     api_prefix: str = "/api/v1"
+    port: int = 8000
     db_path: str = "agentnet.db"
+    seed_demo: bool = False
     allow_http_webhooks: bool = False
     openai_api_key: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
@@ -63,7 +74,9 @@ def get_settings() -> Settings:
     raw_reranker = os.getenv("RERANKER_PROVIDER")
     reranker_provider = raw_reranker.strip().lower() if raw_reranker and raw_reranker.strip() else None
     return Settings(
-        db_path=os.getenv("AGENTNET_DB_PATH", "agentnet.db"),
+        port=_parse_int(os.getenv("PORT"), default=8000),
+        db_path=_default_db_path(),
+        seed_demo=_parse_bool(os.getenv("SEED_DEMO"), default=False),
         allow_http_webhooks=_parse_bool(os.getenv("ALLOW_HTTP_WEBHOOKS"), default=False),
         openai_api_key=openai_api_key,
         openai_embedding_model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),

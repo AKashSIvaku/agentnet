@@ -2,6 +2,7 @@
 
 from collections.abc import Generator
 from datetime import datetime, timezone
+from pathlib import Path
 import sqlite3
 import uuid
 
@@ -129,6 +130,10 @@ def utc_now_iso() -> str:
 
 def create_connection(db_path: str) -> sqlite3.Connection:
     """Open a SQLite connection with Row access and foreign key enforcement."""
+    if db_path != ":memory:" and not db_path.startswith("file:"):
+        parent = Path(db_path).parent
+        if str(parent) not in ("", "."):
+            parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")

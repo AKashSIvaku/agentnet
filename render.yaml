@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: agentnet
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: RERANKER_PROVIDER
+        value: fallback
+      - key: SEED_DEMO
+        value: "true"
+      - key: AGENTNET_DB_PATH
+        value: /tmp/agentnet.db
